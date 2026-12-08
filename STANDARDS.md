@@ -3,6 +3,9 @@
 How every H0m3Lab project is set up. The goal is projects that are easy to find, install, use,
 maintain, and develop further with Claude Code, without process for its own sake.
 
+How the apps themselves are designed (product principles, common features, database, security model, jobs,
+data safety, AI, UI, deployment) is in [APP-BLUEPRINT.md](APP-BLUEPRINT.md).
+
 ## Files every repository has
 
 | File | Notes |
