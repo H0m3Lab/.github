@@ -24,6 +24,7 @@ documented, and published so anyone with a Docker host can use it.
 | [**Twinarr**](https://github.com/H0m3Lab/twinarr) | Seed the torrents you already have on more trackers. Searches your other indexers daily for exact twins of what you seed and adds them on the same files, checked by qBittorrent before anything seeds. | Python (stdlib only), SQLite |
 | [**map-drive**](https://github.com/H0m3Lab/map-drive) | "Map network drive" for Linux: connect a Windows or NAS share by its UNC path to a drive letter that reconnects after every restart and shows in the file manager sidebar. Needs only cifs-utils, no Samba. | Bash, systemd, cifs-utils |
 | [**qbit-send**](https://github.com/H0m3Lab/qbit-send) | Send .torrent files from your Linux desktop to a remote qBittorrent: everything saved to Downloads goes by itself, or right-click "Send to qBittorrent" in Dolphin or GNOME Files. | Bash, systemd, curl |
+| [**Splitarr**](https://github.com/H0m3Lab/splitarr) | Paste a YouTube link, get the voice and the instrumental as two files in your synced folder. A Docker server plus a Windows GPU worker that splits with BS-RoFormer and falls back to the CPU. | Python, FastAPI, yt-dlp, audio-separator |
 
 ## What we care about
 
