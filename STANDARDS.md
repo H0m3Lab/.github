@@ -41,9 +41,37 @@ tokens, tracker names, or personal names, in any commit. Real values live in git
 the code, with `*.example` twins that hold placeholders (`example.com`, `192.0.2.10`, `my-server`).
 CI scans the full history with gitleaks on every push.
 
+## Security review
+
+Learned from an outside audit (2026-11) that found 17 real bugs our own reviews had missed. Every agent
+(Claude, Codex, Antigravity) and every human follows these rules.
+
+- **Prove every "can't".** A comment or doc that says something cannot happen ("only inside the
+  workspace", "only the worker can...") needs a test that tries it and fails. Untested security claims get
+  removed.
+- **Assume a hostile network.** These repos are public: other people run them on networks we know nothing
+  about. "It's only on my LAN" is not a control. Defaults must be safe without a reverse proxy or a firewall.
+- **List every route.** Each web app keeps a list of its routes and the check each one passes (login, token,
+  same-origin). The check comes before the handler, never after. Pages that show a secret sit behind a login.
+- **Pattern checklist** (check it on every review):
+  - promise/job queues end in `.catch` and isolate each job (one failure never stops the queue);
+  - secrets never go on a command line (`curl -K -`, stdin, or a 0600 file instead);
+  - child processes get a minimal environment, not the parent's whole one;
+  - `trustProxy` / forwarded headers are trusted only from a named proxy;
+  - tokens and passwords are compared in constant time;
+  - without a login, web UIs answer only under an IP, `localhost` or configured names (DNS rebinding);
+  - user-supplied options passed to other programs go through an allowlist;
+  - code that a privileged process downloads and runs must be verified first.
+- **Full audit by a different model before each minor release.** Diff reviews miss old code. Before
+  `vX.Y.0`, a model that did not write the code reviews the whole repo with an attacker's goal. Findings go
+  into the CHANGELOG `Security` section when fixed.
+- **Findings become tracked work the same day.** Any audit or findings file becomes a card the day it
+  arrives; a report nobody tracks gets nothing fixed.
+
 ## CI
 
-Small and fast. Least privilege: `permissions: contents: read` at the top of every workflow, and
+Small and fast. Pin every third-party action to a full commit SHA with the version as a comment
+(`uses: actions/checkout@<sha> # v4.4.0`); the templates in `templates/ci/` show how. Least privilege: `permissions: contents: read` at the top of every workflow, and
 `persist-credentials: false` on checkout. Typical jobs:
 
 - **check:** install, lint, build, unit tests (whatever the stack has)
