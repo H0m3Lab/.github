@@ -35,6 +35,28 @@ project needs something different.
 9. No breaking changes without explicit approval.
 10. Reliability and maintainability over cleverness.
 
+## Code comments
+
+Code is commented in plain English, section by section, so a reviewer (a person, Claude, Codex,
+Antigravity or a small local model) can see what each part does and why without rebuilding the intent
+from the code. A reviewer that has to guess invents problems or misses real ones.
+
+- **File header.** What the file does, what calls it, what it reads, writes or talks to (files, database,
+  network, child processes), and which input is untrusted.
+- **Section headings** for each logical block, e.g. `// --- Auth: who may call /ask ---`.
+- **Functions and routes** that aren't obvious: purpose, inputs, result, side effects, and what happens
+  on failure.
+- **Why, not what.** Next to every non-obvious decision, say what it solves or what breaks without it.
+  Don't restate the code and don't narrate history (that is git and the CHANGELOG).
+- **Every security or safety check says what it stops and how that is proven**, e.g.
+  `// Blocks path tricks: the name must match the pattern AND be an existing job file. Proven: test/ask.test.js`.
+  Not proven yet: write `(untested)`. This is the "prove every can't" rule applied to comments.
+- **A wrong comment is a bug.** Changing code means changing its comments in the same commit; reviewers
+  flag stale ones. Plain words, short sentences, real names (`GATEWAY_KEY`, `/data/workspace`), never
+  private values.
+- **Comment-only changes** change no behavior: the diff touches only comment lines, checks and tests still
+  pass, and the CHANGELOG gets a `Docs` line under `[Unreleased]`.
+
 ## Private values
 
 Public repositories never contain the maintainer's real IP addresses, host names, domains, keys,
