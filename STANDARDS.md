@@ -9,6 +9,7 @@ maintain, and develop further with Claude Code, without process for its own sake
 |---|---|
 | `README.md` | What it does, install, settings table, troubleshooting, license. Commands must match the code. |
 | `CLAUDE.md` | Developer guide for AI agents and humans. Start from [templates/CLAUDE.md](templates/CLAUDE.md). |
+| `AGENTS.md` | Short pointer for Codex, Antigravity and other agents to `CLAUDE.md`, the Security review and [AUDIT.md](AUDIT.md). Copy [templates/AGENTS.md](templates/AGENTS.md). |
 | `CHANGELOG.md` | [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Start from [templates/CHANGELOG.md](templates/CHANGELOG.md). |
 | `LICENSE` | MIT for new projects. Never change an existing license. |
 | `.gitignore` | Ignores `.env`, local compose files, data, build output. |
@@ -67,6 +68,8 @@ Learned from an outside audit (2026-11) that found 17 real bugs our own reviews 
   into the CHANGELOG `Security` section when fixed.
 - **Findings become tracked work the same day.** Any audit or findings file becomes a card the day it
   arrives; a report nobody tracks gets nothing fixed.
+
+The audit itself follows [AUDIT.md](AUDIT.md).
 
 ## CI
 
