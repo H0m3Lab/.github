@@ -128,7 +128,10 @@ The audit itself follows [AUDIT.md](AUDIT.md).
 ## CI
 
 Small and fast. Pin every third-party action to a full commit SHA with the version as a comment
-(`uses: actions/checkout@<sha> # v4.4.0`); the templates in `templates/ci/` show how. Least privilege: `permissions: contents: read` at the top of every workflow, and
+(`uses: actions/checkout@<sha> # v4.4.0`); the templates in `templates/ci/` show how. Container images that CI runs
+(`docker run`) are pinned the same way, by tag and digest (`image:tag@sha256:...`), and get the repository mounted
+read-only (`:ro`) unless the tool must write. App `Dockerfile` base images may follow a tag so OS patches arrive
+(Stackbrief reports rebuilds); anything else a Dockerfile downloads is pinned to a commit or checksum. Least privilege: `permissions: contents: read` at the top of every workflow, and
 `persist-credentials: false` on checkout. Typical jobs:
 
 - **check:** install, lint, build, unit tests (whatever the stack has)
