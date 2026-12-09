@@ -69,8 +69,11 @@ CI scans the full history with gitleaks on every push.
 
 ## Security review
 
-Learned from an outside audit (2026-11) that found 17 real bugs our own reviews had missed. Every agent
-(Claude, Codex, Antigravity) and every human follows these rules.
+Learned from an outside audit (2026-11) that found 17 real bugs our own reviews had missed, and from the first
+three weekly AI audits (Claude, Codex, Antigravity, 2026-12) that found about 70 more across ten repos. Most of
+the 2026-12 findings were rules already written here that older code did not follow yet, or a variant the rule's
+wording did not name; the checklist below names those variants. Every agent (Claude, Codex, Antigravity) and
+every human follows these rules.
 
 - **Prove every "can't".** A comment or doc that says something cannot happen ("only inside the
   workspace", "only the worker can...") needs a test that tries it and fails. Untested security claims get
@@ -79,15 +82,41 @@ Learned from an outside audit (2026-11) that found 17 real bugs our own reviews 
   about. "It's only on my LAN" is not a control. Defaults must be safe without a reverse proxy or a firewall.
 - **List every route.** Each web app keeps a list of its routes and the check each one passes (login, token,
   same-origin). The check comes before the handler, never after. Pages that show a secret sit behind a login.
-- **Pattern checklist** (check it on every review):
-  - promise/job queues end in `.catch` and isolate each job (one failure never stops the queue);
-  - secrets never go on a command line (`curl -K -`, stdin, or a 0600 file instead);
-  - child processes get a minimal environment, not the parent's whole one;
-  - `trustProxy` / forwarded headers are trusted only from a named proxy;
-  - tokens and passwords are compared in constant time;
+- **Pattern checklist** (check it on every review; [AUDIT.md](AUDIT.md) has the full list and
+  [APP-BLUEPRINT.md](APP-BLUEPRINT.md) the designs that satisfy it):
+  - every route needs a login or token by default, decided on the route the router matched (never the raw path);
+  - promise/job queues end in `.catch` and isolate each job; child-process errors (spawn failure, a closed pipe)
+    are handled, so one failure never stops the queue or crashes the process;
+  - **a failure is never a result**: a list or check that could not be fetched is not an empty list, and never
+    marks things fixed, done or deleted;
+  - secrets never go on a command line (`curl -K -`, stdin, or a 0600 file instead), and **a URL that grants
+    access (webhook, heartbeat, ntfy topic, URL with a token) is a secret too**;
+  - credentials and tokens never travel over plain HTTP: HTTPS by default, plain HTTP only with an explicit
+    opt-in flag, never a silent fall-back;
+  - child processes get a minimal environment from one helper that every child-process call goes through
+    (allow-list, not deny-list);
+  - forwarded headers (`X-Forwarded-For` **and** `X-Forwarded-Proto`) are trusted only from a named proxy; the
+    same-origin check compares the scheme too;
+  - size limits count the bytes actually read (a chunked body has no `Content-Length`), and a secret in the URL
+    or header is checked **before** the body is read; queues have a cap;
+  - tokens and passwords are compared in constant time, and every way to log in (including legacy Basic auth)
+    has the attempt limit;
   - without a login, web UIs answer only under an IP, `localhost` or configured names (DNS rebinding);
-  - user-supplied options passed to other programs go through an allowlist;
-  - code that a privileged process downloads and runs must be verified first.
+  - user-supplied options passed to other programs go through an allowlist, **parsed one entry at a time**, and
+    every copy of a check (server and worker) uses the same list and the same tests;
+  - URLs that come from data (an API response, an indexer, a config file) are fetched only from allow-listed
+    hosts, over https, without following redirects, with a size cap; host matching uses one helper that does
+    exact or sub-domain matching on a parsed host (never a substring, glob or `endswith`);
+  - files are placed without overwriting something that appeared meanwhile (`link`/`O_EXCL`, not a
+    check-then-rename), and temp files holding secrets are created fresh (`mktemp`, 0600) and removed by a trap;
+  - code that a privileged process downloads and runs must be verified first, and an elevated installer takes
+    ownership of its folder and never runs a program that was already there.
+- **Test the wiring, not only the helper.** A security feature that is never called protects nothing
+  (2026-12: a report-signing function existed, was unit-tested, and was never called). Each guarantee gets an
+  end-to-end test that fails if the feature is removed or not wired in, and after a deploy the running copy is
+  checked to contain the fix.
+- **A LOW in a security check is not deferred.** A bypass of a filter, allowlist or login rated LOW is fixed in
+  the same round: in 2026-12 one such LOW was left for later and came back as a HIGH a day later.
 - **Full audit by a different model before each minor release.** Diff reviews miss old code. Before
   `vX.Y.0`, a model that did not write the code reviews the whole repo with an attacker's goal. Findings go
   into the CHANGELOG `Security` section when fixed.
@@ -117,6 +146,8 @@ No Dependabot or other bots that open pull requests nobody reviews.
 - Release steps: move `## [Unreleased]` items into a new version section with the date, bump the version
   in code, commit, tag `vX.Y.Z`, then create the GitHub release with the changelog section as notes.
 - Release notes sections: Added, Changed, Fixed, Security, and **Breaking** with upgrade steps when needed.
+- Tag only once the commit has really landed: a commit hook (secret scan, publish guard) can refuse it, and a
+  tag made anyway points at the old code. Script it as `commit && tag`, or check the last commit first.
 - Never rewrite or re-tag published history.
 
 ## Repository settings

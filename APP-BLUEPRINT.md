@@ -175,11 +175,18 @@ that satisfy it.
   custom header (`X-<App>: 1`) that a cross-site page cannot send without CORS. CORS is never enabled.
 - **Host check**: without a login, and on `/setup`, answer only under an IP, `localhost` or `ALLOWED_HOSTS`
   (421/403 otherwise). When a new proxy name is added, it is added to `ALLOWED_HOSTS` in the same change.
-- **Forwarded headers** are trusted only from a named proxy (`TRUST_PROXY`, hop count from the right). Rate
-  limits key on something the client cannot choose.
+- **Forwarded headers** (`X-Forwarded-For` and `X-Forwarded-Proto`) are trusted only from proxies named by IP or
+  CIDR (`TRUSTED_PROXIES`); `true` and hop counts are refused at startup. The scheme used for the `Secure` cookie
+  and the same-origin check comes from one `scheme()` helper; the same-origin check compares scheme and host.
+  Rate limits key on something the client cannot choose. Every login path (including legacy Basic auth) shares
+  the attempt limit.
 - **Limits**: body size per route (forms 64 KB, uploads by need); a missing, negative or oversized
-  `Content-Length` is refused (413, connection closed), never truncated; a server read timeout (30 s) so a slow
-  client cannot hold a thread.
+  `Content-Length` is refused (413, connection closed), never truncated; a **chunked body is refused (411)** unless
+  the route streams it with a byte cap; a server read timeout (30 s) so a slow client cannot hold a thread.
+- **Secret before body**: a route whose credential is in the URL or a header (webhooks) checks it in a
+  pre-body hook, so a wrong URL costs nothing.
+- **Transport**: anything that carries a credential (workers, clients, install one-liners) uses HTTPS by default.
+  Plain HTTP only with an explicit `--allow-http` style opt-in and a warning; an `https://` URL never falls back.
 - **Headers**: CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Cache-Control: no-store` on pages
   with private data. Framework doc pages (`/docs`, OpenAPI) off.
 - **Errors**: one JSON error shape; 5xx shows a generic message and logs the detail.
@@ -188,10 +195,17 @@ that satisfy it.
 ### 6.3 Secrets
 
 - Only in `.env`, a 0600 file, the OS keyring, or sealed in the database. Never in git, never on a command line
-  (`curl -K -`, stdin, `password@-`), never in a URL that gets logged (send tokens in headers).
+  (`curl -K -`, stdin, `password@-`, an environment variable for a child), never in a URL that gets logged (send
+  tokens in headers). **Capability URLs** (webhook, heartbeat, ntfy topic) are secrets: same rules.
+- Log redaction matches the decoded path in any case (an encoded `/%61pi/.../webhooks/<secret>` was logged in full).
 - Logs and error texts pass through a `redact()` helper that strips API keys, tokens and passkeys from URLs
   and messages.
-- Child processes get a **minimal environment** (`child_env()` allow-list), never the parent's.
+- Child processes get a **minimal environment** (`child_env()` allow-list), never the parent's. Every child
+  process starts through one wrapper (`run_child()` / `popen_child()`), and a test fails if a direct
+  `subprocess.run`/`spawn` call appears outside it. Media parsers (ffmpeg, ffprobe, mkvmerge) read hostile files:
+  they never see keys.
+- Temp files holding a secret are made fresh (`mktemp`, `umask 077`, never reusing a leftover file) and removed
+  by a trap on exit and signals.
 - Secrets shown in a UI are shown once (keys) or only behind the login (worker tokens).
 - "Test before save" for pasted credentials.
 
@@ -205,9 +219,16 @@ status files from other apps, uploaded documents, AI output.
 - Validate with a pattern before use (`^[a-z0-9-]{1,40}$` for job names, image-reference regex, `HH:MM`), refuse
   control characters and newlines (they inject lines into config and unit files), cap lengths.
 - Options passed to other programs go through an allow-list, checked on save, before use, and again where they
-  are used (for example in a worker).
+  are used (for example in a worker). Parse lists **one entry at a time** (`for item in text.split(":")`), never
+  by splitting on several separators and taking every second word (a flag without `=` hid the next option).
+  Where a copy of the check lives in a second program, both copies share one list and one test file that
+  imports both.
 - Paths from outside are checked to stay inside their folder (no leading `/`, no `..`, no empty parts).
-- Outgoing fetches use an allow-list of sites (SSRF); host matching is exact or by sub-domain, never `endswith`.
+- Outgoing fetches use an allow-list of sites (SSRF), also for URLs that arrive inside API responses, indexer
+  results or feeds: https only, no user/password in the URL, redirects refused (or re-checked hop by hop), a
+  content-type check and a byte cap while streaming.
+- Host matching uses one `host_in()` helper: parse the host (URL parser, `ipaddress`), then exact or sub-domain
+  match. Never a substring (`s in host`), glob (`127.*`) or bare `endswith`, also not in settings pages.
 - Random sampling for verification uses a fresh secure random draw each time; fixed positions can be gamed.
 
 ### 6.5 Least privilege
@@ -218,6 +239,9 @@ status files from other apps, uploaded documents, AI output.
   and a test that fails the build if a write call appears.
 - Privileged code never runs from a writable location, never follows symlinks, and verifies anything it
   downloads (hash, signature, or TLS from the matching release tag; never a downgrade).
+- AI agents that read untrusted content get an allow-list of paths; each deny rule is proven per tool (Read,
+  Grep, Glob, shell) with a canary file, and their output is scanned for the agents' own login values before
+  it is published.
 - Config filters that can only make things **stricter** (keep known lines, append fixed deny rules).
 - Unsupported setups that would weaken a guarantee are refused, not worked around.
 
@@ -228,6 +252,13 @@ status files from other apps, uploaded documents, AI output.
   schedule share one non-blocking lock; a second press says "already running".
 - **Queue**: status columns (`queued → working → done | failed | kept | skip`) or one promise chain. Each job is
   isolated (try/except or try/finally) and the chain ends in error handling: **one bad item never stops the run**.
+  A worker loop wraps each iteration, and a state change (`queued → working`) is checked and made in one locked
+  step, so a delete at the same moment cannot kill the thread. Queues have a cap (429 when full).
+- **A failure is never a result**: when the list of things to check (repos, torrents, files) cannot be fetched,
+  the run keeps every earlier finding and state as it was and reports the problem. It never reads "nothing
+  found" as "everything fixed".
+- **Child processes**: handle `error` on the process and on its stdin (a child that quits early makes the write
+  fail with EPIPE, which crashed a Node server), answer once from whichever comes first (`error` or `close`).
   But systemic failures (target unreachable, forbidden) stop the batch and leave the remaining items untouched.
 - **Final states stay final**: `done`, `kept` and `protected` are never retried unless the input changes; a scan
   recognises the app's own output and does not judge it again.
@@ -332,7 +363,10 @@ Apps that change files, torrents, media or other systems follow all of these.
   are kept and their location is shown; deleting them is a separate opt-in.
 - Verify before committing a change (test-mount once, roll back everything if it fails).
 - Windows installs lock down the install folder (it inherits writable rights from the drive root) and run services
-  under the least account that works, not SYSTEM.
+  under the least account that works, not SYSTEM. Locking means **taking ownership** (`takeown /A /R` +
+  `SetOwner(Administrators)`) as well as replacing the rules: an account that created the folder first stays owner
+  and can give itself access back. A folder an earlier run did not lock is emptied before anything runs from it;
+  an elevated installer never runs a `python.exe`/`ffmpeg.exe` that was already there.
 - Clients store tokens in the OS keyring (0600 file if there is none) and verify self-updates by hash.
 
 ## 13. Packaging and deployment
@@ -354,7 +388,9 @@ Apps that change files, torrents, media or other systems follow all of these.
 - Before each deploy: a snapshot of the data, the previous image tagged `pre-<version>`, a database dump where
   there is a database, and a written rollback step.
 - Never restart an app in the middle of a job it cannot resume; wait for idle.
-- Push the release tag before deploying when workers fetch code by tag.
+- Push the release tag before deploying when workers fetch code by tag. Tag only after the commit landed.
+- After deploying, confirm the running copy contains the change (a version endpoint, or grep the running
+  container): a build from the wrong folder silently rebuilt old code once.
 - After deploying, check like a user: the names it is opened under, the proxy in front, monitors and other apps
   that call it. A new check must not lock out the owner.
 - Rollback order: code-only first, then the affected tables, a full restore only with the owner's OK.
@@ -366,8 +402,11 @@ Apps that change files, torrents, media or other systems follow all of these.
 - Unit tests with throwaway state: a temp data folder, a real server on port 0, fake clients that act out slow,
   busy, lost and timed-out answers.
 - **Every security claim has a test that tries to break it** (the rule from STANDARDS.md): encoded paths, rebinding
-  Host names, parallel login attempts, oversized forms, path escapes, internal URLs, a canary secret that must never
-  be printed. Each fix ships with the test that failed before it.
+  Host names, parallel login attempts, oversized forms, chunked bodies, path escapes, internal URLs, a canary secret
+  that must never be printed, a child that quits early, an API that is down. Each fix ships with the test that
+  failed before it.
+- **Test the wiring**: besides testing a security helper, test that the program calls it (end to end, or a test
+  that fails if the call is removed).
 - Rules tested with must-flag and must-stay-quiet cases.
 - Risky rules (sync conflicts, keep-both) proven in a pure model test before product code.
 - Live checks against the running app use throwaway users and tenants, never real data, and clean up after
