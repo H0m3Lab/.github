@@ -27,6 +27,7 @@ documented, and published so anyone with a Docker host can use it.
 | [**qbit-send**](https://github.com/H0m3Lab/qbit-send) | Send .torrent files from your Linux desktop to a remote qBittorrent: everything saved to Downloads goes by itself, or right-click "Send to qBittorrent" in Dolphin or GNOME Files. | Bash, systemd, curl |
 | [**Splitarr**](https://github.com/H0m3Lab/splitarr) | Paste a YouTube link, get the voice and the instrumental as two files in your synced folder. A Docker server plus a Windows GPU worker that splits with BS-RoFormer and falls back to the CPU. | Python, FastAPI, yt-dlp, audio-separator |
 | [**Scribe-YT**](https://github.com/H0m3Lab/scribe-yt) | Paste a YouTube link, get a word-for-word transcript with timestamps in your synced folder. A Docker server plus a Windows GPU worker running faster-whisper; a Careful mode marks the places a second model heard differently, never changing a word. | Python, FastAPI, yt-dlp, faster-whisper |
+| [**Echo-VC**](https://github.com/H0m3Lab/echo-vc) | A voice clone at home: make a voice from a few of your own recordings, then type text and get it read in that voice, from a note to audiobook length, with pause and mood tags. A Docker server plus a Windows GPU worker running Qwen3-TTS; can also change a recording into the voice with Seed-VC. | Python, FastAPI, Qwen3-TTS, Seed-VC |
 
 ## What we care about
 
