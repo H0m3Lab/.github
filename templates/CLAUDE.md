@@ -20,6 +20,7 @@ https://github.com/H0m3Lab/.github/blob/main/APP-BLUEPRINT.md
 - Language / runtime: <...>
 - Frameworks / libraries: <...>
 - Storage: <...>
+- Backup: <built in, to S3 or a folder; or one line why there is nothing to back up>
 - Packaging: Docker (`<Dockerfile path>`), Compose example in `<file>`
 
 ## Repository layout

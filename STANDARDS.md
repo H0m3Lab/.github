@@ -82,6 +82,8 @@ every human follows these rules.
   about. "It's only on my LAN" is not a control. Defaults must be safe without a reverse proxy or a firewall.
 - **List every route.** Each web app keeps a list of its routes and the check each one passes (login, token,
   same-origin). The check comes before the handler, never after. Pages that show a secret sit behind a login.
+- **Built-in backup.** Every review checks that an app with data worth keeping can back itself up to S3 storage or a
+  folder and has passed a restore test ([APP-BLUEPRINT.md](APP-BLUEPRINT.md) section 5.4).
 - **Pattern checklist** (check it on every review; [AUDIT.md](AUDIT.md) has the full list and
   [APP-BLUEPRINT.md](APP-BLUEPRINT.md) the designs that satisfy it):
   - every route needs a login or token by default, decided on the route the router matched (never the raw path);

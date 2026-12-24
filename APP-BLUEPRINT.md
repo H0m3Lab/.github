@@ -45,6 +45,7 @@ What a typical H0m3Lab app ships with. A new app SHOULD have all of these that f
 | **Status page** | One plain sentence, next and last run, a **Run now** button, recent items with status words, run history |
 | **Settings page** | Behaviour settings, with pick-lists filled live from the connected apps and help text per field |
 | **Built-in login** | First visitor creates the admin login, then everyone signs in (section 6.1) |
+| **Built-in backup** | The app backs itself up to S3 storage or a folder, and can prove the backup restores (section 5.4) |
 | **Report mode** | Default for anything that acts on other systems or files |
 | **Run history** | A `runs` table (start, finish, trigger, counts, error) shown on the status page |
 | **`/health`** | Open, no secrets, touches the database; used by the container healthcheck and uptime monitors |
@@ -141,6 +142,32 @@ What a typical H0m3Lab app ships with. A new app SHOULD have all of these that f
   keys (SHA-256), with `last_used` and `enabled` on keys.
 - **Integrity** for data that must not drift: content hashes on files, a hash-chained journal with a scheduled
   audit, a marker that proves the right storage is mounted.
+
+### 5.4 Built-in backup
+
+**MUST** for every app that keeps data its owner cannot easily recreate: the app can back itself up, without help
+from a script on the host. An app that keeps nothing worth saving (a cache, a converter, a gateway) says so in one
+line in its CLAUDE.md instead. Every review asks this question.
+
+- **Where to**: any **S3-compatible storage** (address, bucket, key) or a **folder** (a mounted share or disk). An
+  app offers at least one; S3 is preferred, because its storage can lock copies against deletion. Never one fixed
+  vendor or address.
+- **Everything needed to rebuild**: a consistent database copy (the database's own dump or online backup, never a
+  plain copy of a live file), checked after it is made; the user's files; the settings. Not scratch space or caches.
+- **Encrypted before it leaves the app** when it goes to S3 or off the machine. The passphrase is kept by the owner
+  outside the app and the backup, and the app says so when it is set.
+- **Own bucket or folder and own key per app**, so one app cannot read or damage another's backups. The key cannot
+  permanently delete locked copies. Recommend a bucket with versioning and Object Lock.
+- **Test before save**: the destination is tried when it is entered. For a folder, also check that the share is
+  really mounted: a missing mount must fail, not fill the local disk.
+- **Schedule, Back up now, and how long copies are kept**, on the settings page. Old copies are removed only after a
+  new one has succeeded.
+- **Honest status**: last good backup, its size and where it went; "no backup set up" and "last backup failed" are
+  shown plainly, and an old success never hides a newer failure.
+- **A backup counts only once it has been restored**: a restore test the owner can run from the app, which never
+  touches live data, plus written steps to rebuild the app on an empty machine.
+
+The app's own backup comes on top of a whole-server backup; it does not replace one.
 
 ## 6. Security model
 
@@ -427,7 +454,9 @@ Apps that change files, torrents, media or other systems follow all of these.
 - [ ] Data folder, migrations, idempotency keys, history table, atomic writes, locks.
 - [ ] Report mode and the data-safety rules in section 9 for anything that acts.
 - [ ] Timeouts on every call; one bad item never stops a run; restarts recover.
-- [ ] Container hardening from section 13; example compose; backup notes.
+- [ ] Container hardening from section 13; example compose.
+- [ ] Built-in backup to S3 or a folder with a passed restore test (section 5.4), or one line in CLAUDE.md why the
+      app has nothing to back up.
 - [ ] Tests for every "can't", run in CI and inside the image.
 - [ ] Repository files and CI from [STANDARDS.md](STANDARDS.md); full audit per [AUDIT.md](AUDIT.md) before `v0.1.0`
       goes public.

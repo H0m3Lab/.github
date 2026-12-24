@@ -69,6 +69,8 @@ Check each item across the whole codebase:
 - [ ] Each security feature is actually called: an end-to-end test fails if it is removed (a signing function
       that was never called passed its unit tests).
 - [ ] Cookies: `HttpOnly`, `SameSite`, and `Secure` whenever the request came over HTTPS.
+- [ ] Built-in backup: encrypted before it leaves the app, its key and passphrase never shown or logged, a failed run
+      shown as failed, and the restore test passes without touching live data.
 - [ ] CI: actions pinned to commit SHAs, least-privilege permissions, full-history secret scan.
 
 ## 4. Prove it
