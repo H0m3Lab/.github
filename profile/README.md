@@ -29,6 +29,7 @@ documented, and published so anyone who runs a home server can use it.
 | [**Scribe-YT**](https://github.com/H0m3Lab/scribe-yt) | Paste a YouTube link or upload a video or audio file, get a word-for-word transcript with timestamps in your synced folder. A Docker server plus a Windows GPU worker running faster-whisper; a Careful mode marks the places a second model heard differently, never changing a word. | Python, FastAPI, yt-dlp, faster-whisper |
 | [**Echo-VC**](https://github.com/H0m3Lab/echo-vc) | A voice clone at home: make a voice from a few of your own recordings, then type text and get it read in that voice, from a note to audiobook length, with pause and mood tags. A Docker server plus a Windows GPU worker running Qwen3-TTS; can also change a recording into the voice with Seed-VC. | Python, FastAPI, Qwen3-TTS, Seed-VC |
 | [**Guardian for Unraid**](https://github.com/H0m3Lab/guardian) | An Unraid plugin: read-only hardware health of all your servers on one page, plus scripts and a page for a warm standby server you promote by hand, with previews, dry runs and failover drills. | Go, PHP, Bash, ZFS |
+| [**S3 Container Manager**](https://github.com/H0m3Lab/s3-container-manager) | Your own S3 backup storage at home, on an Unraid server or a WD PR4100: uploads are locked against deletion, every app gets its own key, and a small web page shows the health. The page can only ask; the storage side decides. | Python (stdlib only), Shell, Versity S3 Gateway |
 
 ## What we care about
 
