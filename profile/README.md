@@ -30,7 +30,7 @@ documented, and published so anyone who runs a home server can use it.
 | [**Echo-VC**](https://github.com/H0m3Lab/echo-vc) | A voice clone at home: make a voice from a few of your own recordings, then type text and get it read in that voice, from a note to audiobook length, with pause and mood tags. A Docker server plus a Windows GPU worker running Qwen3-TTS; can also change a recording into the voice with Seed-VC. | Python, FastAPI, Qwen3-TTS, Seed-VC |
 | [**Guardian for Unraid**](https://github.com/H0m3Lab/guardian) | An Unraid plugin: read-only hardware health of all your servers on one page, plus scripts and a page for a warm standby server you promote by hand, with previews, dry runs and failover drills. | Go, PHP, Bash, ZFS |
 | [**S3 Container Manager**](https://github.com/H0m3Lab/s3-container-manager) | Your own S3 backup storage at home, on an Unraid server or a WD PR4100: uploads are locked against deletion, every app gets its own key, and a small web page shows the health. The page can only ask; the storage side decides. | Python (stdlib only), Shell, Versity S3 Gateway |
-| [**GhostGate**](https://github.com/H0m3Lab/ghostgate) | *Experimental.* Tor for your home network: one browser through a proxy, or a whole computer through a gateway that never falls back to the normal connection. With an HTTPS dashboard. | Python (stdlib only), Bash, Tor, nftables |
+| [**GhostGate**](https://github.com/H0m3Lab/ghostgate) | *Experimental.* Tor for your home network: one browser through a proxy, or a whole Windows computer through a gateway, with no internet when Tor is off. With an HTTPS dashboard. | Python (stdlib only), Bash, Tor, nftables |
 
 ## What we care about
 
